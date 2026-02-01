@@ -1,0 +1,66 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta lang="en">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="application-name" content="Parent Assisted Playgroup MAnagement">
+    <title>PAPMA • {% block title %}Welcome{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'style.css' %}" rel="stylesheet">
+  </head>
+  <body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-md navbar-light px-4">
+      <a class="navbar-brand" href="{% url 'management:landingpage' %}">
+        <!-- Desktop Logo -->
+        <img src="{% static 'logo.svg' %}" alt="PAPMA Logo" height="40" class="d-none d-md-inline">
+        <!-- Mobile Logo (compact) -->
+        <img src="{% static 'logo-compact.svg' %}" alt="PAPMA" height="40" class="d-md-none">
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+        aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      {% if user.is_authenticated %}
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item"><a class="nav-link" href="{% url 'management:childrenList' %}">Management</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'parentalWork:parentHoursOverview' %}">Parental Work</a></li>
+            <span class="navbar-text text-muted d-none d-md-inline px-2">•</span>
+            <div class="d-md-none border-top border-light opacity-50 my-2 mx-3"></div>
+            <li class="nav-item d-flex align-items-center me-2">
+              <span class="nav-link">{{ user.first_name }} {{ user.last_name }}</span>
+            </li>
+            <li class="nav-item">
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Logout</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      {% endif %}
+    </nav>
+  
+    <!-- Main Content -->
+    <main class="flex-grow-1">
+      {% block content %}{% endblock %}
+    </main>
+  
+    <!-- Footer -->
+    <footer class="footer bg-white text-muted py-4 mt-auto">
+      <div class="container text-center">
+        <small>
+          © 2024 - {% now "Y" %} ·
+          <a href="https://github.com/flyingapfopenguin/papma" target="_blank" class="text-muted text-decoration-none">GitHub</a>
+        </small>
+      </div>
+    </footer>
+  
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

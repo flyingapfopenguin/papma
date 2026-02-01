@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Drafts{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header Section -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="bi bi-clock-history"></i>Pending Drafts
+                    </h2>
+                    <p class="text-muted">Work entries waiting for approval ({{ pending_drafts.count }} total)</p>
+                </div>
+                
+                <a href="{% url 'parentalWork:parentHoursOverview' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Overview
+                </a>
+            </div>
+            
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            <!-- Pending Drafts -->
+            {% if pending_drafts %}
+                <div class="card shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-warning">
+                                    <tr>
+                                        <th class="ps-4">Date</th>
+                                        <th>Child</th>
+                                        <th>Parent</th>
+                                        <th>Description</th>
+                                        <th class="text-center">Hours</th>
+                                        <th class="text-center">Submitted</th>
+                                        <th class="text-end pe-4">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for draft in pending_drafts %}
+                                        <tr class="table-warning">
+                                            <td class="ps-4">
+                                                <strong>{{ draft.date|date:"M d, Y" }}</strong>
+                                            </td>
+                                            <td>
+                                                <a href="{% url 'parentalWork:parentHoursChild' pk=draft.child.pk %}" 
+                                                   class="text-decoration-none">
+                                                    {{ draft.child.name }}
+                                                </a>
+                                            </td>
+                                            <td>
+                                                {% if draft.parent %}
+                                                    <span class="badge bg-light text-dark">
+                                                        {{ draft.parent.first_name }} {{ draft.parent.last_name }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="text-muted fst-italic">Unknown</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="fw-medium">{{ draft.description }}</td>
+                                            <td class="text-center">
+                                                <span class="badge bg-success">+{{ draft.numberOfHours }}h</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <small class="text-muted">{{ draft.createdAt|timesince }} ago</small>
+                                            </td>
+                                            <td class="text-end pe-4">
+                                                <div class="btn-group btn-group-sm">
+                                                    <a href="{% url 'parentalWork:approveWork' pk=draft.pk %}?next={{ request.path }}" 
+                                                       class="btn btn-success" title="Approve">
+                                                        <i class="bi bi-check-circle-fill"></i>
+                                                        <span class="d-none d-lg-inline ms-1">Approve</span>
+                                                    </a>
+                                                    <a href="{% url 'parentalWork:rejectWork' pk=draft.pk %}?next={{ request.path }}" 
+                                                       class="btn btn-danger" title="Reject"
+                                                       onclick="return confirm('Reject this work entry? This action cannot be undone.')">
+                                                        <i class="bi bi-x-circle-fill"></i>
+                                                        <span class="d-none d-lg-inline ms-1">Reject</span>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <!-- Empty State -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4 class="text-muted">No Pending Drafts</h4>
+                    <p class="text-muted mb-4">
+                        All work entries have been reviewed. Great job keeping up with approvals!
+                    </p>
+                    <a href="{% url 'parentalWork:parentHoursOverview' %}" class="btn btn-primary">
+                        <i class="bi bi-arrow-left me-1"></i>Return to Overview
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

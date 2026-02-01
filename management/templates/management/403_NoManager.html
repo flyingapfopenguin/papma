@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Intro Section -->
+<header class="container text-center py-5">
+  <div class="mb-4">
+    <i class="bi bi-shield-lock text-warning" style="font-size: 5rem;"></i>
+  </div>
+  <h1 class="display-5 fw-bold">
+    Parent Assisted Playgroup MAnagement
+  </h1>
+</header>
+
+<!-- Main Content -->
+<main class="container pb-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <div class="card shadow-lg border-0">
+        <div class="card-body p-5 text-center">
+          <div class="mb-4">
+            <span class="badge bg-danger text-white fs-5 px-4 py-2">
+              <i class="bi bi-exclamation-triangle-fill me-2"></i>Access Restricted
+            </span>
+          </div>
+          
+          <h3 class="mb-3">Manager Access Required</h3>
+          
+          <div class="alert alert-warning border-0" role="alert">
+            <p class="lead mt-0 mb-0">
+              I'm afraid you're not a manager.<br>
+              So there's nothing for you here.
+            </p>
+          </div>
+          
+          <div class="mt-4">
+            <a href="{% url 'management:landingpage' %}" class="btn btn-primary btn-lg">
+              <i class="bi bi-house-door-fill me-2"></i>Go back to landingpage
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}My Children - Parent Hours{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header Section -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="bi bi-people"></i>My Children
+                    </h2>
+                    <p class="text-muted">
+                        {% if has_no_children %}
+                            You have no children assigned
+                        {% else %}
+                            Select which child's hours you want to view
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            {% if has_no_children %}
+                <!-- No Children Assigned -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="bi bi-person-x text-muted" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4 class="text-muted">No Children Assigned</h4>
+                    <p class="text-muted mb-4">
+                        You currently have no children assigned to your account. Please contact the administrator to have children assigned to you.
+                    </p>
+                    <div class="alert alert-info d-inline-block text-start">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        <strong>Need help?</strong><br>
+                        Contact your playgroup manager to assign children to your account.
+                    </div>
+                </div>
+            {% else %}
+                <!-- Children Cards -->
+                <div class="row">
+                    {% for item in children_data %}
+                        <div class="col-md-6 mb-4">
+                            <div class="card shadow-sm h-100 {% if item.status == 'deficit' %}border-danger{% elif item.status == 'surplus' %}border-success{% endif %}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <div>
+                                            <h4 class="card-title mb-1">
+                                                <i class="bi bi-person-circle"></i>{{ item.child.name }}
+                                            </h4>
+                                            <p class="text-muted small mb-0">
+                                                {{ item.child.get_care_start }} - {{ item.child.get_care_end }}
+                                            </p>
+                                        </div>
+                                        {% if item.pending_drafts > 0 %}
+                                            <span class="badge bg-warning text-dark">
+                                                {{ item.pending_drafts }} pending
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <!-- Balance Info -->
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="text-muted">Current Balance:</span>
+                                            <h3 class="mb-0">
+                                                <span class="badge {% if item.balance < 0 %}bg-danger{% elif item.balance > 0 %}bg-success{% else %}bg-secondary{% endif %}">
+                                                    {% if item.balance >= 0 %}+{% endif %}{{ item.balance|floatformat:0 }}h
+                                                </span>
+                                            </h3>
+                                        </div>
+                                        
+                                        <!-- Status Bar -->
+                                        <div class="progress" style="height: 8px;">
+                                            {% if item.balance < 0 %}
+                                                <div class="progress-bar bg-danger" role="progressbar" style="width: 100%"></div>
+                                            {% elif item.balance > 0 %}
+                                                <div class="progress-bar bg-success" role="progressbar" style="width: 100%"></div>
+                                            {% else %}
+                                                <div class="progress-bar bg-secondary" role="progressbar" style="width: 100%"></div>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div class="mt-2">
+                                            {% if item.status == 'deficit' %}
+                                                <small class="text-danger">
+                                                    <i class="bi bi-exclamation-triangle-fill"></i>
+                                                    {{ item.balance|floatformat:0|slice:"1:" }} hours behind schedule
+                                                </small>
+                                            {% elif item.status == 'surplus' %}
+                                                <small class="text-success">
+                                                    <i class="bi bi-check-circle-fill"></i>
+                                                    {{ item.balance|floatformat:0 }} hours ahead of schedule
+                                                </small>
+                                            {% else %}
+                                                <small class="text-secondary">
+                                                    <i class="bi bi-dash-circle-fill"></i>
+                                                    Perfectly balanced
+                                                </small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Actions -->
+                                    <div class="d-grid gap-2">
+                                        <a href="{% url 'parentalWork:parentHoursChild' pk=item.child.pk %}" 
+                                           class="btn btn-primary">
+                                            <i class="bi bi-eye-fill me-1"></i>View Details & History
+                                        </a>
+                                        <a href="{% url 'parentalWork:addWork' child_pk=item.child.pk %}" 
+                                           class="btn btn-outline-primary">
+                                            <i class="bi bi-plus-circle me-1"></i>Add Work Entry
+                                        </a>
+                                    </div>
+                                </div>
+                                
+                                {% if item.status == 'deficit' %}
+                                    <div class="card-footer bg-danger text-white">
+                                        <small>
+                                            <i class="bi bi-info-circle-fill me-1"></i>
+                                            Action needed: Please log your work hours or complete additional hours
+                                        </small>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Info Box -->
+                <div class="alert alert-info mt-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h6 class="alert-heading mb-2">
+                                <i class="bi bi-info-circle-fill"></i>How Parent Hours Work
+                            </h6>
+                            <p class="mb-0 small">
+                                Each child requires parent work.
+                                Your work entries will be reviewed by the management team before being counted toward your balance.
+                                {% if children_data|length > 1 %}
+                                You have multiple children, so your total required hours are calculated separately for each child.
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

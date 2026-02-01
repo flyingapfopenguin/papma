@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}{{ child.name }} - Hours Detail{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header Section -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="bi bi-person-circle"></i>{{ child.name }}
+                    </h2>
+                    <p class="text-muted">Working hours from {{ child.get_care_start }} to {{ child.get_care_end }}</p>
+                </div>
+                
+                <div class="btn-group">
+                    {% if is_manager or is_parent_with_other_children %}
+                        <a href="{% url 'parentalWork:parentHoursOverview' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Back to Overview
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'parentalWork:addWork' child_pk=child.pk %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i>Add Work
+                    </a>
+                    {% if is_manager %}
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-gear-fill"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{% url 'parentalWork:addCorrectionHours' child_pk=child.pk %}">
+                                    <i class="bi bi-plus-minus me-2"></i>Add Correction</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'parentalWork:addDifferentHours' child_pk=child.pk %}">
+                                    <i class="bi bi-calendar-range me-2"></i>Add Different Hours Period</a></li>
+                            </ul>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            <!-- Balance Summary -->
+            <div class="row mb-4">
+                <div class="col-md-3 col-sm-6 mb-3">
+                    <div class="card bg-primary text-white h-100">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <i class="bi bi-calendar-check fs-1 mb-2"></i>
+                            <h5 class="card-title">Required Hours</h5>
+                            <h3 class="mb-0">{{ required_hours }}</h3>
+                            <small class="mt-1">{{ child.requiredHoursPerMonth }}h/month</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-3">
+                    <div class="card bg-success text-white h-100">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <i class="bi bi-check-circle-fill fs-1 mb-2"></i>
+                            <h5 class="card-title">Completed Hours</h5>
+                            <h3 class="mb-0">{{ performed_hours }}</h3>
+                            {% if performed_hours_with_drafts != performed_hours %}
+                                <small class="mt-1">+{{ performed_hours_with_drafts|add:"-"|add:performed_hours }} draft hours</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-3">
+                    <div class="card {% if correction_hours >= 0 %}bg-info{% else %}bg-warning{% endif %} text-white h-100">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <i class="bi bi-plus-minus-fill fs-1 mb-2"></i>
+                            <h5 class="card-title">Corrections</h5>
+                            <h3 class="mb-0">{{ correction_hours|floatformat:0 }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-3">
+                    <div class="card {% if balance < 0 %}bg-danger{% elif balance > 0 %}bg-success{% else %}bg-secondary{% endif %} text-white h-100">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <i class="bi bi-{% if balance < 0 %}exclamation-triangle{% elif balance > 0 %}check-circle{% else %}dash-circle{% endif %}-fill fs-1 mb-2"></i>
+                            <h5 class="card-title">Balance</h5>
+                            <h3 class="mb-0">{{ balance|floatformat:0 }}</h3>
+                            <small class="mt-1">
+                                {% if balance < 0 %}
+                                    {{ balance|floatformat:0|slice:"1:" }} hours deficit
+                                {% elif balance > 0 %}
+                                    {{ balance|floatformat:0 }} hours surplus
+                                {% else %}
+                                    Perfectly balanced
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Pending Drafts Alert -->
+            {% if pending_drafts and is_manager %}
+                <div class="alert alert-warning" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+                        <div class="flex-grow-1">
+                            <h6 class="alert-heading mb-1">{{ pending_drafts.count }} Pending Draft{{ pending_drafts.count|pluralize }}</h6>
+                            <p class="mb-2">The following work entries are waiting for approval:</p>
+                            <div class="row g-2">
+                                {% for draft in pending_drafts %}
+                                    <div class="col-auto">
+                                        <div class="card card-body p-2 bg-light">
+                                            <small class="text-muted">{{ draft.date }}</small>
+                                            <strong>{{ draft.description }}</strong>
+                                            <small>{{ draft.numberOfHours }}h by {{ draft.parent.get_full_name|default:"Unknown" }}</small>
+                                            <div class="btn-group mt-2">
+                                                <a href="{% url 'parentalWork:approveWork' pk=draft.pk %}" 
+                                                   class="btn btn-success">
+                                                    <i class="bi bi-check-circle me-1"></i>Approve
+                                                </a>
+                                                <a href="{% url 'parentalWork:rejectWork' pk=draft.pk %}" 
+                                                   class="btn btn-danger"
+                                                   onclick="return confirm('Reject this work entry?')">
+                                                    <i class="bi bi-x-circle me-1"></i>Reject
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+            
+            <!-- Work Entries Table -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-list-ul"></i>Work History
+                        {% if all_entries %}({{ all_entries|length }} entries){% endif %}
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if all_entries %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-4">Date</th>
+                                        <th>Type</th>
+                                        <th>Description</th>
+                                        <th>Parent</th>
+                                        <th class="text-center">Hours</th>
+                                        <th class="text-center">Status</th>
+                                        {% if is_manager %}
+                                            <th class="text-end pe-4">Actions</th>
+                                        {% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for entry in all_entries %}
+                                        <tr class="{% if entry.draft %}table-warning{% endif %}">
+                                            <td class="ps-4">
+                                                <small class="text-muted">{{ entry.date|date:"M d, Y" }}</small>
+                                            </td>
+                                            <td>
+                                                {% if entry.type == 'work' %}
+                                                    <span class="badge bg-primary">
+                                                        <i class="bi bi-tools me-1"></i>Work
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">
+                                                        <i class="bi bi-plus-minus me-1"></i>Correction
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="fw-medium">{{ entry.description }}</td>
+                                            <td>
+                                                {% if entry.parent %}
+                                                    <span class="badge bg-light text-dark">
+                                                        {{ entry.parent.first_name }} {{ entry.parent.last_name }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="text-muted fst-italic">—</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge {% if entry.hours >= 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                                    {% if entry.hours >= 0 %}+{% endif %}{{ entry.hours }}h
+                                                </span>
+                                            </td>
+                                            <td class="text-center">
+                                                {% if entry.draft %}
+                                                    <span class="badge bg-warning text-dark">
+                                                        <i class="bi bi-clock-fill me-1"></i>Draft
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-success">
+                                                        <i class="bi bi-check-circle-fill me-1"></i>Approved
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            {% if is_manager %}
+                                                <td class="text-end pe-4">
+                                                    {% if entry.draft and entry.type == 'work' %}
+                                                        <div class="btn-group">
+                                                            <a href="{% url 'parentalWork:approveWork' pk=entry.id %}" 
+                                                               class="btn btn-success btn-sm" title="Approve">
+                                                                <i class="bi bi-check-circle me-1"></i>Approve
+                                                            </a>
+                                                            <a href="{% url 'parentalWork:rejectWork' pk=entry.id %}" 
+                                                               class="btn btn-danger btn-sm" title="Reject"
+                                                               onclick="return confirm('Reject this work entry?')">
+                                                                <i class="bi bi-x-circle me-1"></i>Reject
+                                                            </a>
+                                                        </div>
+                                                    {% elif entry.type == 'correction' %}
+                                                        <div class="btn-group">
+                                                            <a href="{% url 'parentalWork:deleteCorrectionHours' pk=entry.id %}" 
+                                                               class="btn btn-outline-danger btn-sm" title="Delete"
+                                                               onclick="return confirm('Delete this correction hours entry?')">
+                                                                <i class="bi bi-trash"></i>Delete
+                                                            </a>
+                                                        </div>
+                                                    {% else %}
+                                                        <span class="text-muted">—</span>
+                                                    {% endif %}
+                                                </td>
+                                            {% endif %}
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="bi bi-clipboard-x text-muted" style="font-size: 3rem;"></i>
+                            <h5 class="text-muted mt-3">No Work Entries Yet</h5>
+                            <p class="text-muted">Start tracking work by adding the first entry.</p>
+                            <a href="{% url 'parentalWork:addWork' child_pk=child.pk %}" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-1"></i>Add First Entry
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Different Hours Periods (if any) -->
+            {% if different_hours %}
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-calendar-range"></i>Different Hours Periods
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            {% for period in different_hours %}
+                                <div class="col-md-6 mb-2">
+                                    <div class="card card-body bg-light">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong>{{ period.numberOfHours }}h/month</strong><br>
+                                                <small class="text-muted">{{ period.get_start }} - {{ period.get_end }}</small>
+                                            </div>
+                                            {% if is_manager %}
+                                                <a href="{% url 'parentalWork:deleteDifferentHours' pk=period.pk %}" 
+                                                   class="btn btn-outline-danger btn-sm" title="Delete"
+                                                   onclick="return confirm('Delete this different hours period?')">
+                                                    <i class="bi bi-trash"></i>Delete
+                                                </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

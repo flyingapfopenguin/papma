@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Intro Section -->
+<header class="container text-center py-5">
+  <div class="mb-4">
+    <i class="bi bi-house-heart-fill text-primary" style="font-size: 5rem;"></i>
+  </div>
+  <h1 class="display-5 fw-bold mb-3">
+    Welcome to Parent Assisted Playgroup MAnagement
+  </h1>
+  <p class="lead text-muted">
+    Here you can find the different tools and apps.<br>
+    Click on one card to start
+  </p>
+</header>
+
+<!-- Main Content -->
+<main class="container pb-5">
+  <div class="row g-4">
+    <!-- Management -->
+    <div class="col-md-6 d-flex align-items-stretch">
+      <a href="{% url 'management:childrenList' %}" class="card-link h-100 w-100 text-decoration-none">
+        <div class="card text-center p-4 h-100 w-100 {% if is_manager %}bg-primary{% else %}bg-secondary{% endif %} text-white">
+          <h5 class="card-title">Management</h5>
+          <p class="card-text">Manage the assisted children</p>
+        </div>
+      </a>
+    </div>
+    <!-- Parental Work  -->
+    <div class="col-md-6 d-flex align-items-stretch">
+      <a href="{% url 'parentalWork:parentHoursOverview' %}" class="card-link h-100 w-100 text-decoration-none">
+        <div class="card text-center p-4 h-100 w-100 bg-success text-white">
+          <h5 class="card-title">Parental Work</h5>
+          <p class="card-text">Manage the working hours of parents</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</main>
+{% endblock %}
